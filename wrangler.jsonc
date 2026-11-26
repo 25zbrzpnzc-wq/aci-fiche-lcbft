@@ -1,0 +1,10 @@
+{
+  // Fiche dossier LCB-FT : site statique, sans serveur d'application.
+  // Cloudflare publie le dossier public/ à chaque push sur main (commande de déploiement : npx wrangler deploy).
+  // Rien n'est envoyé ni stocké côté serveur : la page fait tout dans le navigateur.
+  "name": "aci-fiche-lcbft",
+  "compatibility_date": "2026-10-01",
+  "assets": {
+    "directory": "./public"
+  }
+}
