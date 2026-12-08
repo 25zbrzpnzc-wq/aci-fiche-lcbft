@@ -3,7 +3,7 @@
    Fiche dossier LCB-FT · réseau ACI Immobilier
    Tout se passe dans le navigateur : aucune donnée n'est envoyée.
    ===================================================================== */
-const VERSION = '2.0';
+const VERSION = '2.1';
 
 const SOCIETES = {
   TLI: { nom: 'TLI', forme: 'SARL', siren: '819 552 860', gerant: 'Antonio Da Costa', seuil: 600000,
@@ -577,7 +577,7 @@ function vFin() {
         if (k === 'autre') h += `<div class="grid">${fld('Quoi ?', 'autreTxt', { span: 6 })}</div>`;
         h += yesno('Le client a-t-il une explication qui tient ?', `signaux.${k}.leve`);
         if (s.leve === 'oui') h += `<div class="grid">${fld('Son explication', `signaux.${k}.note`, { span: 6 })}</div>`;
-        if (s.leve === 'non') h += note('stop', 'Gardez votre doute pour le déclarant', 'Remplissez la fiche de remontée (annexe 4 de la procédure) et remettez-la au déclarant aujourd’hui. Ne dites rien au client.');
+        if (s.leve === 'non') h += note('stop', 'Gardez votre doute pour le déclarant', 'Remplissez la fiche de remontée confidentielle et remettez-la au déclarant aujourd’hui. Ne dites rien au client.');
         h += '</div>';
       }
     });
@@ -596,7 +596,7 @@ function vFin() {
     h += `<div class="person">${sec('', 'À faire avant de continuer')}
       ${check('J’ai cherché le nom du client sur internet (presse, registres)', 'risque.sources')}
       ${R.sources ? `<div class="grid">${fld('Ce que vous avez trouvé', 'risque.sourcesNote', { span: 6, ph: 'Rien de défavorable…' })}</div>` : ''}
-      <div class="grid">${fld('En quelques lignes : ce qui pose question et ce que vous avez vérifié', 'risque.analyse', { type: 'textarea', span: 6, hint: 'En cas de soupçon, le détail ne s’écrit pas ici : il va sur la fiche de remontée (annexe 4).' })}</div>
+      <div class="grid">${fld('En quelques lignes : ce qui pose question et ce que vous avez vérifié', 'risque.analyse', { type: 'textarea', span: 6, hint: 'En cas de soupçon, le détail ne s’écrit pas ici : il va sur la fiche de remontée confidentielle.' })}</div>
       ${fileSlot('Justificatif sur l’origine de l’argent', 'risque.compl', { hint: 'Attestation de la banque ou du notaire' })}
       ${sec('', 'Accord du dirigeant')}
       <div class="grid">${fld('Nom du dirigeant', 'risque.gerant', { span: 3 })}</div>
@@ -606,7 +606,7 @@ function vFin() {
     h += sec(3, 'Votre décision') + choice('', 'risque.decision', [['poursuivre', 'Tout est en ordre', 'on continue'], ['remontee', 'J’ai un doute', 'je préviens le déclarant'], ['stop', 'On arrête', 'on ne poursuit pas']], { big: true });
   }
   const dec = nv === 'e' ? R.gerantDecision : R.decision;
-  if (dec === 'remontee') h += note('warn', 'Prévenir le déclarant', 'Remplissez la fiche de remontée (annexe 4 de la procédure) et remettez-la en main propre au déclarant, aujourd’hui. Le détail du doute ne s’écrit pas sur cette fiche. Ne dites rien au client.');
+  if (dec === 'remontee') h += note('warn', 'Prévenir le déclarant', 'Remplissez la fiche de remontée confidentielle et remettez-la en main propre au déclarant, aujourd’hui. Le détail du doute ne s’écrit pas sur cette fiche. Ne dites rien au client.');
   if (dec === 'stop') h += note('warn', 'On arrête', 'Ne dites pas au client pourquoi. Si c’est à cause d’un doute, prévenez le déclarant.');
   h += `${sec(nv === 'e' ? 3 : 4, 'Signature')}
     <div class="grid">${fld('Remarques', 'risque.observations', { type: 'textarea', span: 6, opt: true, ph: 'Tout ce qui peut être utile.' })}
@@ -1026,7 +1026,7 @@ async function buildPdf() {
     T(cname, x0, 70, { font: FT.m, size: 10.5, color: C.muted });
     const pill = S.role === 'vendeur' ? 'Vendeur' : 'Acquéreur', pw = tw(pill, FT.b, 9.5) + 22;
     rect(PW - M - pw, 40, pw, 22, { color: C.red }); T(pill, PW - M - pw + 11, 46.5, { font: FT.b, size: 9.5, color: C.white });
-    const an = 'Annexe 3 · une fiche par client'; T(an, PW - M - tw(an, FT.m, 7.5), 26, { font: FT.m, size: 7.5, color: C.muted });
+    const an = 'Une fiche par client'; T(an, PW - M - tw(an, FT.m, 7.5), 26, { font: FT.m, size: 7.5, color: C.muted });
     line(M, 96, M + W, 96, C.ink, 1.2);
   }
   y = 108;
