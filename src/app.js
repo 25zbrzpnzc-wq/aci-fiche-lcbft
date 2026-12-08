@@ -3,14 +3,36 @@
    Fiche dossier LCB-FT · réseau ACI Immobilier
    Tout se passe dans le navigateur : aucune donnée n'est envoyée.
    ===================================================================== */
-const VERSION = '1.3';
+const VERSION = '2.0';
 
 const SOCIETES = {
   TLI: { nom: 'TLI', forme: 'SARL', siren: '819 552 860', gerant: 'Antonio Da Costa', seuil: 600000,
-         agences: ['ACI Bornel', 'ACI Sainte-Geneviève'] },
+         agences: ['Agence ACI de Bornel', 'Agence ACI de Sainte-Geneviève'] },
   LTI: { nom: 'L.T.I.', forme: 'SARL', siren: '801 761 982', gerant: 'Antonio Da Costa', seuil: 450000,
-         agences: ['ACI Méru'] },
+         agences: ['Agence ACI de Méru'] },
+  AMI_CHARS: { nom: 'AMI Chars', forme: 'SARL', siren: '811 766 542', gerant: 'Aurélien Meunier', seuil: 450000,
+         agences: ['Agence ACI de Chars'] },
+  AMI_CHAUMONT: { nom: 'AMI Chaumont', forme: 'EURL', siren: '853 774 693', gerant: 'Aurélien Meunier', seuil: 450000,
+         agences: ['Agence ACI de Chaumont-en-Vexin'] },
+  AMI_GISORS: { nom: 'AMI Gisors', forme: 'SARL', siren: '799 558 812', gerant: 'Aurélien Meunier', seuil: 600000,
+         agences: ['Agence ACI de Gisors'] },
+  AMI_ETREPAGNY: { nom: 'AMI Étrépagny', forme: 'SASU', siren: '911 406 262', gerant: 'Aurélien Meunier', seuil: 300000,
+         agences: ['Agence ACI d’Étrépagny'] },
+  AMI_GASNY: { nom: 'AMI Gasny', forme: 'SASU', siren: '994 735 272', gerant: 'Aurélien Meunier', seuil: 350000,
+         agences: ['Agence ACI de Gasny'] },
 };
+/* l'agent choisit son agence ; la société titulaire de la carte en découle */
+const AGENCES = [
+  ['Agence ACI de Bornel', 'TLI'],
+  ['Agence ACI de Chars', 'AMI_CHARS'],
+  ['Agence ACI de Chaumont-en-Vexin', 'AMI_CHAUMONT'],
+  ['Agence ACI d’Étrépagny', 'AMI_ETREPAGNY'],
+  ['Agence ACI de Gasny', 'AMI_GASNY'],
+  ['Agence ACI de Gisors', 'AMI_GISORS'],
+  ['Agence ACI de Méru', 'LTI'],
+  ['Agence ACI de Sainte-Geneviève', 'TLI'],
+];
+const socOfAgence = a => (AGENCES.find(x => x[0] === a) || [])[1] || '';
 const PIECES = ['CNI', 'Passeport', 'Titre de séjour', 'Permis de conduire'];
 const MESURES = [
   ['certif', 'Copie certifiée conforme par un tiers indépendant (par exemple le notaire de la succession)', 'Copie certifiée'],
@@ -173,7 +195,7 @@ let BADK = new Set();         // champs manquants de l'étape affichée
 
 /* ---------- préférences mémorisées sur cet ordinateur (société, agence, nom) ---------- */
 const PREF_KEY = 'aci-lcbft-prefs';
-function loadPrefs() { try { const p = JSON.parse(localStorage.getItem(PREF_KEY) || '{}'); ['soc', 'agence', 'collab'].forEach(k => { if (p[k]) S[k] = p[k]; }); if (S.soc && !SOCIETES[S.soc]) { S.soc = ''; S.agence = ''; } if (S.soc) S.risque.gerant = soc().gerant; } catch (e) { } }
+function loadPrefs() { try { const p = JSON.parse(localStorage.getItem(PREF_KEY) || '{}'); if (p.collab) S.collab = p.collab; if (p.agence && socOfAgence(p.agence)) { S.agence = p.agence; S.soc = socOfAgence(p.agence); S.risque.gerant = soc().gerant; } } catch (e) { } }
 function savePrefs() { try { localStorage.setItem(PREF_KEY, JSON.stringify({ soc: S.soc, agence: S.agence, collab: S.collab })); } catch (e) { } }
 
 /* ---------- contrôles : ce qui manque ---------- */
@@ -186,8 +208,7 @@ function issues() {
   const files = (step, k, msg) => { const a = getP(S, k); if (!a || !a.length) add(step, msg, k); };
 
   // le dossier
-  need('dossier', 'soc', 'La société');
-  need('dossier', 'agence', 'L’agence');
+  need('dossier', 'agence', 'Votre agence');
   need('dossier', 'collab', 'Votre nom');
   need('dossier', 'role', 'Vendeur ou acquéreur');
   need('dossier', 'clientType', 'Particulier ou société');
@@ -315,9 +336,9 @@ function issues() {
     else need('fin', 'risque.sourcesNote', 'Résultat de la recherche sur internet');
     need('fin', 'risque.analyse', 'L’analyse en quelques lignes');
     files('fin', 'risque.compl', 'Le justificatif sur l’origine de l’argent');
-    need('fin', 'risque.gerant', 'Le nom du gérant');
-    need('fin', 'risque.gerantDecision', 'La décision du gérant');
-    need('fin', 'risque.gerantSig', 'La signature du gérant');
+    need('fin', 'risque.gerant', 'Le nom du dirigeant');
+    need('fin', 'risque.gerantDecision', 'La décision du dirigeant');
+    need('fin', 'risque.gerantSig', 'La signature du dirigeant');
   } else need('fin', 'risque.decision', 'Votre décision');
   need('fin', 'risque.collabSig', 'Votre signature');
   return L;
@@ -376,13 +397,13 @@ function checksBlock(o, name, isSoc) {
   if (!isSoc) h += `<div class="mini"><div class="mh">Personnalité politique ?</div>
     <p class="ppeq">Demandez : « Exercez-vous, ou avez-vous exercé ces 12 derniers mois, une fonction politique, de juge ou de haut fonctionnaire, en France ou à l’étranger ? Un proche ou un associé est-il dans ce cas ? »</p>
     ${choice('', pth + '.ppe', [['non', 'Non'], ['oui', 'Oui']])}
-    ${o.ppe === 'oui' ? note('stop', 'Dossier à risque élevé', 'Le gérant devra donner son accord par écrit, à l’étape « Vérifications ».') : ''}
+    ${o.ppe === 'oui' ? note('stop', 'Dossier à risque élevé', 'Le dirigeant devra donner son accord par écrit, à l’étape « Vérifications ».') : ''}
     ${o.ppe ? dateAuto('Question posée', pth + '.ppeLe') : ''}</div>`;
   h += `<div class="mini"><div class="mh">Registre des gels</div>
     <div class="row" style="margin-bottom:10px"><span class="small">Cherchez <b>${esc(name || (isSoc ? 'le nom de la société' : 'ce nom'))}</b> sur le registre, puis indiquez le résultat.</span>${gelsLink}</div>
     ${choice('', pth + '.gels', [['aucun', 'Aucun résultat'], ['homonyme', 'Un nom ressemble, mais ce n’est pas lui'], ['match', 'Il est dans le registre']])}
     ${o.gels === 'homonyme' ? `<div class="grid">${fld('Comment vous le savez', pth + '.gelsNote', { span: 6, ph: 'Date de naissance et nationalité différentes…' })}</div>` : ''}
-    ${o.gels === 'match' ? note('stop', 'On arrête tout', 'Ne rien signer, ne rien remettre au client. Prévenez tout de suite le déclarant et le gérant. Ne dites rien au client.') : ''}
+    ${o.gels === 'match' ? note('stop', 'On arrête tout', 'Ne rien signer, ne rien remettre au client. Prévenez tout de suite le déclarant et le dirigeant. Ne dites rien au client.') : ''}
     ${o.gels ? dateAuto('Registre consulté', pth + '.gelsLe') : ''}</div>`;
   return h;
 }
@@ -401,8 +422,8 @@ function vDossier() {
   <div class="how"><div><b>1</b>Répondez aux questions, étape par étape.</div><div><b>2</b>Prenez en photo les pièces demandées.</div><div><b>3</b>Téléchargez la fiche PDF et rangez-la dans le dossier de vente.</div></div>
   <p class="small" style="margin:-6px 0 18px">🔒 Rien n’est envoyé sur internet : tout reste sur cet appareil. Si vous fermez la page avant la fin, la saisie est perdue.</p>
   ${sec(1, 'Vous')}
-  ${choice('Société', 'soc', Object.entries(SOCIETES).map(([k, v]) => [k, v.nom]))}
-  ${sc ? choice('Agence', 'agence', sc.agences.map(a => [a, a])) : ''}
+  ${choice('Votre agence', 'agence', AGENCES.map(([a]) => [a, a]))}
+  ${sc ? `<p class="small" style="margin:-8px 0 14px">Société titulaire de la carte : <b>${esc(sc.nom)}</b> (${esc(sc.forme)}). Elle est reprise sur la fiche.</p>` : ''}
   <div class="grid">${fld('Votre nom', 'collab', { span: 4, ph: 'Prénom Nom' })}</div>
   ${sec(2, 'Le dossier')}
   ${choice('Cette fiche est pour', 'role', [['vendeur', 'Le vendeur', 'à la signature du mandat'], ['acquereur', 'L’acquéreur', 'à la réception de l’offre']], { big: true })}
@@ -413,7 +434,7 @@ function vDossier() {
     ${fld('Adresse du bien', 'bien', { span: 6 })}
   </div>`;
   if (sc && isFinite(num(S.prix)) && num(S.prix) > sc.seuil)
-    h += note('warn', 'Prix au-dessus de ' + euros(sc.seuil), 'Le dossier sera classé à risque élevé : le gérant devra donner son accord par écrit, à l’étape « Vérifications ».');
+    h += note('warn', 'Prix au-dessus de ' + euros(sc.seuil), 'Le dossier sera classé à risque élevé : le dirigeant devra donner son accord par écrit, à l’étape « Vérifications ».');
   return h;
 }
 
@@ -506,7 +527,7 @@ function vSociete() {
   h += `<button class="btn add" data-act="addBE">+ Ajouter un bénéficiaire effectif</button>
     ${sec(4, 'Dernières vérifications sur la société')}
     ${yesno('Le registre des bénéficiaires effectifs correspond-il à ce que vous savez de la société ?', 'societe.conforme')}
-    ${so.conforme === 'non' ? `<div class="grid">${fld('Quelle différence ? (prévenez le gérant)', 'societe.conformeNote', { type: 'textarea', span: 6 })}</div>` : ''}
+    ${so.conforme === 'non' ? `<div class="grid">${fld('Quelle différence ? (prévenez le dirigeant)', 'societe.conformeNote', { type: 'textarea', span: 6 })}</div>` : ''}
     ${checksBlock(so, so.denom, true)}`;
   return h;
 }
@@ -563,7 +584,7 @@ function vFin() {
     h += '</div>';
   }
   const col = { f: 'ok', m: 'warn', e: 'stop' }[nv];
-  const txt = { f: 'Rien de particulier : vous pouvez continuer normalement.', m: 'Un point d’attention : expliquez-le en une phrase ci-dessous.', e: 'Le gérant doit vérifier le dossier et donner son accord par écrit.' }[nv];
+  const txt = { f: 'Rien de particulier : vous pouvez continuer normalement.', m: 'Un point d’attention : expliquez-le en une phrase ci-dessous.', e: 'Le dirigeant doit vérifier le dossier et donner son accord par écrit.' }[nv];
   h += `${sec(2, 'Le niveau de risque')}<div class="riskbox ${col}"><div class="rl">Risque ${NIV[nv].toLowerCase()}</div><div>${txt}</div>
     ${[...r.e, ...r.m].length ? `<ul>${[...r.e, ...r.m].map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>`;
   if (nv !== 'e') {
@@ -577,10 +598,10 @@ function vFin() {
       ${R.sources ? `<div class="grid">${fld('Ce que vous avez trouvé', 'risque.sourcesNote', { span: 6, ph: 'Rien de défavorable…' })}</div>` : ''}
       <div class="grid">${fld('En quelques lignes : ce qui pose question et ce que vous avez vérifié', 'risque.analyse', { type: 'textarea', span: 6, hint: 'En cas de soupçon, le détail ne s’écrit pas ici : il va sur la fiche de remontée (annexe 4).' })}</div>
       ${fileSlot('Justificatif sur l’origine de l’argent', 'risque.compl', { hint: 'Attestation de la banque ou du notaire' })}
-      ${sec('', 'Accord du gérant')}
-      <div class="grid">${fld('Nom du gérant', 'risque.gerant', { span: 3 })}</div>
+      ${sec('', 'Accord du dirigeant')}
+      <div class="grid">${fld('Nom du dirigeant', 'risque.gerant', { span: 3 })}</div>
       ${choice('Sa décision', 'risque.gerantDecision', [['poursuivre', 'On continue'], ['remontee', 'On prévient le déclarant'], ['stop', 'On arrête']])}
-      <div class="grid">${sigPad('risque.gerantSig', 'Signature du gérant')}</div></div>`;
+      <div class="grid">${sigPad('risque.gerantSig', 'Signature du dirigeant')}</div></div>`;
   } else {
     h += sec(3, 'Votre décision') + choice('', 'risque.decision', [['poursuivre', 'Tout est en ordre', 'on continue'], ['remontee', 'J’ai un doute', 'je préviens le déclarant'], ['stop', 'On arrête', 'on ne poursuit pas']], { big: true });
   }
@@ -690,7 +711,7 @@ function onChange(e) {
   if (el.type === 'checkbox') setP(S, k, el.checked);
   else setP(S, k, el.value);
   DIRTY = true; DONE = null;
-  if (k === 'soc') { S.agence = soc().agences.length === 1 ? soc().agences[0] : ''; S.risque.gerant = soc().gerant; }
+  if (k === 'agence') { S.soc = socOfAgence(S.agence); S.risque.gerant = soc() ? soc().gerant : ''; }
   if (k === 'soc' || k === 'agence' || k === 'collab') savePrefs();
   if (k === 'clientType' && isPM()) S.mandataire = '';
   if (el.type === 'radio' || el.type === 'checkbox' || el.tagName === 'SELECT') {
@@ -735,7 +756,7 @@ function initSigs() {
     const r = cv.getBoundingClientRect(); const dpr = Math.max(1, window.devicePixelRatio || 1);
     cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
     const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
-    ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0E3B43';
+    ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#2B2B2B';
     const ph = cv.parentElement.querySelector('.ph');
     const cur = getP(S, path);
     if (cur) { const im = new Image(); im.onload = () => ctx.drawImage(im, 0, 0, r.width, r.height); im.src = cur; if (ph) ph.style.display = 'none'; }
@@ -854,11 +875,11 @@ async function watermarkImage(bytes, text) {
     const ctx = cv.getContext('2d'); ctx.drawImage(im, 0, 0);
     const fs = Math.max(13, Math.round(Math.min(w, h) / 22));
     ctx.save(); ctx.translate(w / 2, h / 2); ctx.rotate(-Math.PI / 7);
-    ctx.font = `700 ${fs}px "Public Sans", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `700 ${fs}px "Source Sans", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const diag = Math.hypot(w, h), stepY = fs * 3.2;
     for (let y = -diag / 2; y <= diag / 2; y += stepY) {
       ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillText(text, 1, y + 1);
-      ctx.fillStyle = 'rgba(14,59,67,0.42)'; ctx.fillText(text, 0, y);
+      ctx.fillStyle = 'rgba(43,43,43,0.40)'; ctx.fillText(text, 0, y);
     }
     ctx.restore();
     return await canvasToBytes(cv, 0.88);
@@ -872,14 +893,15 @@ async function buildPdf() {
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
   const FT = {
-    r: await doc.embedFont(b64bytes(FONTS.ps400), { subset: true }),
-    m: await doc.embedFont(b64bytes(FONTS.ps600), { subset: true }),
-    b: await doc.embedFont(b64bytes(FONTS.ps700), { subset: true }),
-    h: await doc.embedFont(b64bytes(FONTS.br800), { subset: true }),
+    r: await doc.embedFont(b64bytes(FONTS.ss400), { subset: true }),
+    m: await doc.embedFont(b64bytes(FONTS.ss600), { subset: true }),
+    b: await doc.embedFont(b64bytes(FONTS.ss700), { subset: true }),
+    h: await doc.embedFont(b64bytes(FONTS.mc400), { subset: true }),
   };
   const hex = h => rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255);
-  const C = { ink: hex('#0E3B43'), ink2: hex('#1F5A63'), text: hex('#18282C'), muted: hex('#5E6E71'), rule: hex('#C9D6D3'), soft: hex('#DCE8E6'),
-    paper: hex('#F3F6F4'), red: hex('#B42318'), redt: hex('#F9E3E0'), ochre: hex('#A86B12'), ochret: hex('#F6EAD4'), green: hex('#2E7552'), greent: hex('#E1EFE6'), white: rgb(1, 1, 1) };
+  // DA Registre : graphite, rouge ACI en repère
+  const C = { ink: hex('#2B2B2B'), ink2: hex('#4D4D4D'), text: hex('#333333'), muted: hex('#767676'), rule: hex('#D9D9D9'), soft: hex('#EEEEEE'),
+    paper: hex('#F3F3F3'), red: hex('#D81734'), redt: hex('#FCEEF0'), ochre: hex('#9A5B00'), ochret: hex('#FBF1E1'), green: hex('#2B2B2B'), greent: hex('#F3F3F3'), white: rgb(1, 1, 1) };
   const PW = 595.28, PH = 841.89, M = 42, W = PW - 2 * M, BOTTOM = PH - 58;
   const sc = soc(), now = new Date(), gen = `${frDate(today())} à ${pad2(now.getHours())}h${pad2(now.getMinutes())}`;
   const nv = niveau(), risk = computeRisk(), ATT = attachments();
@@ -941,9 +963,8 @@ async function buildPdf() {
   function section(n, title) {
     need(70);
     y += 8;
-    page.drawCircle({ x: M + 9, y: PH - y - 9, size: 9, color: C.ink });
-    const ns = String(n); T(ns, M + 9 - tw(ns, FT.h, 9.5) / 2, y + 4.6, { font: FT.h, size: 9.5, color: C.white });
-    T(title.toUpperCase(), M + 25, y + 4.5, { font: FT.b, size: 9.5, color: C.ink });
+    const ns = String(n); T(ns, M, y + 1, { font: FT.h, size: 15, color: C.red });
+    T(title, M + 22, y + 4, { font: FT.b, size: 10.5, color: C.ink });
     line(M, y + 24, M + W, y + 24, C.ink, 1);
     y += 32;
   }
@@ -951,7 +972,7 @@ async function buildPdf() {
   // grille de champs : cells = [{l, v, w}] (w = fraction de la largeur)
   function grid(cells) {
     const gap = 12; const totalW = W - gap * (cells.length - 1);
-    const laid = cells.map(c => { const w = totalW * (c.w || 1 / cells.length); return { ...c, w, lines: wrap(filled(c.v) ? c.v : '—', FT.m, 9.2, w) }; });
+    const laid = cells.map(c => { const w = totalW * (c.w || 1 / cells.length); return { ...c, w, lines: wrap(filled(c.v) ? c.v : '–', FT.m, 9.2, w) }; });
     const h = 10 + Math.max(...laid.map(c => c.lines.length)) * 11.6 + 5;
     need(h + 4);
     let x = M;
@@ -996,14 +1017,19 @@ async function buildPdf() {
 
   /* ===== page 1 : en-tête ===== */
   newPage(true);
-  rect(0, 0, PW, 112, { color: C.ink });
-  T(`ACI IMMOBILIER · ${sc.nom}`, M, 28, { font: FT.b, size: 8, color: hex('#9FBDBA') });
-  T('ANNEXE 3 · UNE FICHE PAR CLIENT', PW - M - tw('ANNEXE 3 · UNE FICHE PAR CLIENT', FT.b, 8), 28, { font: FT.b, size: 8, color: hex('#9FBDBA') });
-  T('Fiche dossier LCB-FT', M, 48, { font: FT.h, size: 25, color: C.white });
-  T(cname, M, 82, { font: FT.m, size: 11, color: hex('#DCE8E6') });
-  const pill = S.role === 'vendeur' ? 'VENDEUR' : 'ACQUÉREUR', pw = tw(pill, FT.b, 9) + 22;
-  rect(PW - M - pw, 50, pw, 22, { color: C.white }); T(pill, PW - M - pw + 11, 56.5, { font: FT.b, size: 9, color: C.ink });
-  y = 128;
+  {
+    const lg = await doc.embedPng(b64bytes(LOGO)), lh = 42, lw = lg.width * lh / lg.height;
+    page.drawImage(lg, { x: M, y: PH - 24 - lh, width: lw, height: lh });
+    const x0 = M + lw + 16;
+    T(`Lutte contre le blanchiment · ${sc.nom}`, x0, 26, { font: FT.m, size: 8.5, color: C.red });
+    T('Fiche dossier LCB-FT', x0, 40, { font: FT.h, size: 23, color: C.ink });
+    T(cname, x0, 70, { font: FT.m, size: 10.5, color: C.muted });
+    const pill = S.role === 'vendeur' ? 'Vendeur' : 'Acquéreur', pw = tw(pill, FT.b, 9.5) + 22;
+    rect(PW - M - pw, 40, pw, 22, { color: C.red }); T(pill, PW - M - pw + 11, 46.5, { font: FT.b, size: 9.5, color: C.white });
+    const an = 'Annexe 3 · une fiche par client'; T(an, PW - M - tw(an, FT.m, 7.5), 26, { font: FT.m, size: 7.5, color: C.muted });
+    line(M, 96, M + W, 96, C.ink, 1.2);
+  }
+  y = 108;
   grid([{ l: 'Société', v: `${sc.nom} · ${sc.forme} · SIREN ${sc.siren}`, w: 0.5 }, { l: 'Agence', v: S.agence, w: 0.25 }, { l: S.role === 'vendeur' ? 'Mandat n°' : 'Dossier n°', v: S.dossier, w: 0.25 }]);
   grid([{ l: 'Bien', v: S.bien, w: 0.5 }, { l: S.role === 'vendeur' ? 'Prix du mandat' : 'Prix de l’offre', v: euros(num(S.prix)), w: 0.25 }, { l: 'Collaborateur', v: S.collab, w: 0.25 }]);
   {
@@ -1064,7 +1090,7 @@ async function buildPdf() {
         { l: 'Nationalité', v: who.nationalite, w: 0.16 }, { l: '% ou contrôle', v: b.controle, w: 0.16 }, { l: 'Pièce', v: beOwn(b) ? piecesTxt(b.id) : 'partie 1', w: 0.18 }]);
     });
     opts('Le registre correspond à ce qui est constaté :', [['Oui', so.conforme === 'oui'], ['Non', so.conforme === 'non']]);
-    if (so.conforme === 'non') para(`Différence constatée, gérant prévenu : ${so.conformeNote}`, { size: 8.6 });
+    if (so.conforme === 'non') para(`Différence constatée, dirigeant prévenu : ${so.conformeNote}`, { size: 8.6 });
   }
 
   /* ===== 4 · PPE ===== */
@@ -1141,7 +1167,7 @@ async function buildPdf() {
   }
   const dec = nv === 'e' ? 'vr' : S.risque.decision;
   opts('Décision :', DECISIONS.map(([k, l]) => [l, dec === k]));
-  if (nv === 'e') opts('Décision du gérant :', GERANT_DEC.map(([k, l]) => [l, S.risque.gerantDecision === k]));
+  if (nv === 'e') opts('Décision du dirigeant :', GERANT_DEC.map(([k, l]) => [l, S.risque.gerantDecision === k]));
   // signatures
   need(118);
   const sigW = (W - 16) / 2, sy = y + 4;
@@ -1152,14 +1178,14 @@ async function buildPdf() {
     T(`le ${frDate(today())}`, x + sigW - 8 - tw(`le ${frDate(today())}`, FT.r, 8), sy + 18, { size: 8, color: C.muted });
     if (du) { const img = await doc.embedPng(dataUrlBytes(du)); const r = Math.min((sigW - 20) / img.width, 66 / img.height); page.drawImage(img, { x: x + 10, y: PH - sy - 32 - img.height * r, width: img.width * r, height: img.height * r }); }
   };
-  await sigBox(M, 'COLLABORATEUR', S.collab, S.risque.collabSig);
-  if (nv === 'e') await sigBox(M + sigW + 16, 'GÉRANT (RISQUE ÉLEVÉ)', S.risque.gerant, S.risque.gerantSig);
-  else { rect(M + sigW + 16, sy, sigW, 100, { borderColor: C.rule, borderWidth: 0.8 }); T('GÉRANT (SI RISQUE ÉLEVÉ)', M + sigW + 24, sy + 7, { size: 7, font: FT.b, color: C.muted }); T('Sans objet', M + sigW + 24, sy + 18, { size: 9, color: C.muted }); }
+  await sigBox(M, 'Collaborateur', S.collab, S.risque.collabSig);
+  if (nv === 'e') await sigBox(M + sigW + 16, 'Dirigeant (risque élevé)', S.risque.gerant, S.risque.gerantSig);
+  else { rect(M + sigW + 16, sy, sigW, 100, { borderColor: C.rule, borderWidth: 0.8 }); T('Dirigeant (si risque élevé)', M + sigW + 24, sy + 7, { size: 7, font: FT.b, color: C.muted }); T('Sans objet', M + sigW + 24, sy + 18, { size: 9, color: C.muted }); }
   y = sy + 112;
 
   /* ===== index des pièces ===== */
   need(60);
-  y += 6; T('PIÈCES JOINTES EN ANNEXE', M, y, { font: FT.b, size: 9.5, color: C.ink }); line(M, y + 15, M + W, y + 15, C.ink, 1); y += 22;
+  y += 6; T('Pièces jointes en annexe', M, y, { font: FT.b, size: 10.5, color: C.ink }); line(M, y + 15, M + W, y + 15, C.ink, 1); y += 22;
   const pageOfPiece = {};
   {
     let x; const cols = [0.08, 0.42, 0.3, 0.2].map(f => f * W);
@@ -1234,6 +1260,7 @@ async function buildPdf() {
     const right = `Page ${i + 1} / ${total}`;
     const l2 = clean(`Établie le ${gen} · outil fiche dossier v${VERSION} · à conserver 5 ans dans le dossier de vente`, FT.r);
     pg.drawRectangle({ x: 0, y: 0, width, height: 34, color: C.white, opacity: i < ficheCount ? 1 : 0.85 });
+    if (i < ficheCount) pg.drawRectangle({ x: 20, y: 42, width: 2.4, height: PH - 84, color: C.red });
     pg.drawLine({ start: { x: M, y: 30 }, end: { x: width - M, y: 30 }, thickness: 0.6, color: C.rule });
     pg.drawText(left.length > 130 ? left.slice(0, 128) + '…' : left, { x: M, y: 19, size: 7, font: FT.r, color: C.muted });
     pg.drawText(l2, { x: M, y: 9, size: 6.6, font: FT.r, color: C.muted });

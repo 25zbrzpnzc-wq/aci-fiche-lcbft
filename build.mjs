@@ -3,15 +3,15 @@ import fs from 'fs';
 const nm = 'node_modules';
 const fsrc = `${nm}/@fontsource`;
 const b64 = p => fs.readFileSync(p).toString('base64');
+// DA Registre : Source Sans 3 pour le texte, Marcellus pour les titres
 const faces = [
-  ['Public Sans', 400, `${fsrc}/public-sans/files/public-sans-latin-400-normal.woff`],
-  ['Public Sans', 600, `${fsrc}/public-sans/files/public-sans-latin-600-normal.woff`],
-  ['Public Sans', 700, `${fsrc}/public-sans/files/public-sans-latin-700-normal.woff`],
-  ['Bricolage', 700, `${fsrc}/bricolage-grotesque/files/bricolage-grotesque-latin-700-normal.woff`],
-  ['Bricolage', 800, `${fsrc}/bricolage-grotesque/files/bricolage-grotesque-latin-800-normal.woff`],
+  ['Source Sans', 400, `${fsrc}/source-sans-3/files/source-sans-3-latin-400-normal.woff`],
+  ['Source Sans', 600, `${fsrc}/source-sans-3/files/source-sans-3-latin-600-normal.woff`],
+  ['Source Sans', 700, `${fsrc}/source-sans-3/files/source-sans-3-latin-700-normal.woff`],
+  ['Marcellus', 400, `${fsrc}/marcellus/files/marcellus-latin-400-normal.woff`],
 ];
 const fontData = {
-  ps400: b64(faces[0][2]), ps600: b64(faces[1][2]), ps700: b64(faces[2][2]), br800: b64(faces[4][2]),
+  ss400: b64(faces[0][2]), ss600: b64(faces[1][2]), ss700: b64(faces[2][2]), mc400: b64(faces[3][2]),
 };
 const fontFaces = faces.map(([f, w, p]) => `@font-face{font-family:'${f}';font-weight:${w};font-style:normal;font-display:swap;src:url(data:font/woff;base64,${b64(p)}) format('woff')}`).join('\n');
 const safe = s => s.replace(/<\/script/gi, '<\\/script');
@@ -32,6 +32,7 @@ rep('/*FONTKIT*/', safe(fs.readFileSync(`${nm}/@pdf-lib/fontkit/dist/fontkit.umd
     + '(()=>{' + safe(h) + '\nwindow.HeicTo={heicTo:B,isHeic:v};})();');
 }
 rep('/*FONTDATA*/', JSON.stringify(fontData));
+rep('/*LOGOB64*/', b64('src/logo_aci.png'));
 rep('/*APP*/', safe(fs.readFileSync('src/app.js', 'utf8')));
 // version en ligne (public/index.html, servie par Cloudflare) et version à envoyer par mail (dist/)
 fs.mkdirSync('public', { recursive: true });
